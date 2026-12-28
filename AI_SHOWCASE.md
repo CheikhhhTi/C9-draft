@@ -40,3 +40,31 @@ The review found two gaps. Both are now covered in the spec.
 - Asked for this file to have entries from the start, including the spec review above.
 - Asked for `package-lock.json` to be committed because `npm ci` needs it.
 - GitHub Actions was left out of task 1 on purpose, then added right after as its own change, running test, lint and build on Node 20 and 24.
+
+---
+
+## Task 2: can this lineup still be played?
+
+**Prompt:** "Read SPEC.md and TASKS.md. Do task 2 only. Write the tests first and show me that they fail before you implement anything. When you're done, show me the full code of safetyMargin and the brute-force test, plus the real test output."
+
+**What the agent did**
+- Checked every task 2 value in SPEC section 5 by hand before writing code. All matched the Hall formula. One detail decided how `roles` works: fixture A before game 3 expects `[jungle, support]` (value −1), not `[jungle]` (value 0), so the lowest value is taken before the `max(0, …)` clamp.
+- Wrote fixtures A and B, then the tests, against stubs that throw. Red run: 20 failed, 2 passed. The two that passed were the task 1 `ROLES` test and a guard that checks only the random test data.
+- Implemented `spentBefore`, `safetyMargin` (31 role subsets, Hall's theorem) and `bestLineup`. `bestLineup` tries each role's five best options, at most 3,125 lineups. That is exact, because the other four roles can take at most four champions.
+- Wrote a brute-force test that shares no code with the engine: 500 random pools from a fixed seed, with flex champions, unavailable champions and varied `minComfort`. It removes champions in every combination until no lineup is left, and checks `bestLineup` against every possible lineup.
+- Added guards so the random cases keep testing what matters. In the 500 cases, counting each role separately gives the wrong margin in 141, margins 0 to 3 appear 302, 96, 55 and 30 times, and 62 cases have a role with more than five options.
+- Mutation checks, with the file restored after each: counting each role separately failed 4 tests (fixture A game 3, the shared flex pick, empty pools, brute force). Cutting the shortlist to four failed the brute-force best-total test, with the case printed.
+
+**What went wrong**
+- The first `npm run build` failed: a `reduce` in the brute-force test summed to type `Comfort | 0` instead of `number`. Vitest strips types without checking them, so the tests passed while the type check failed. Fixed with `reduce<number>`.
+- A scratch test meant to print the case distribution showed nothing through the agent's output filter. It was rerun, printing the numbers through a deliberately failing assertion, then deleted.
+
+**Choices the spec leaves open, made by the agent and flagged for review**
+- `gameIndex` counts from 0.
+- The fixtures' map sides and pick orders (not given in the spec).
+- When two lineups tie, `bestLineup` keeps the first found: options by comfort, then name, roles in `ROLES` order.
+- With every pool empty, the formula gives all five roles as critical, and the test asserts that.
+- Left for later tasks: statuses and "red side with first pick is accepted" (task 3), the fixture B `suggestSwaps` case and fixture C (task 4).
+
+**What the user corrected**
+- Reviewed in a separate Claude chat. No code changes were needed.
