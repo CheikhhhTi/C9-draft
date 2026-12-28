@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+
+# The checks only read the code.
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      # Run both versions to the end, so a failure shows which Node it belongs to.
+      fail-fast: false
+      matrix:
+        # The ends of the engines range in package.json: ^20.19.0 || >=22.12.0
+        node: [20, 24]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run lint
+      - run: npm run build

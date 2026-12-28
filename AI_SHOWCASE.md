@@ -38,4 +38,5 @@ The review found two gaps. Both are now covered in the spec.
 - Chose to stay on Node 20 with Vitest 4.1.
 - Gave their full name for the LICENSE. The agent had proposed their git user name.
 - Asked for this file to have entries from the start, including the spec review above.
-- Ruled out a GitHub Actions workflow for this task, and asked for `package-lock.json` to be committed because `npm ci` needs it.
+- Asked for `package-lock.json` to be committed because `npm ci` needs it.
+- GitHub Actions was left out of task 1 on purpose, then added right after as its own change, running test, lint and build on Node 20 and 24.
