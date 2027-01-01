@@ -57,3 +57,27 @@ export const fixtureB: SeriesPlan = {
     { side: "blue", pickOrder: "second", ours: {}, theirs: [] },
   ],
 };
+
+/** Fixture C: playing Maokai as game 1 support helps game 2, but takes game 3's last jungler. */
+export const fixtureC: SeriesPlan = {
+  ...fixtureB,
+  ourPools: {
+    ...fixtureB.ourPools,
+    jungle: { Sejuani: 3, Maokai: 3, Vi: 3, "Xin Zhao": 2, Nocturne: 2 },
+  },
+  games: [
+    {
+      side: "blue",
+      pickOrder: "first",
+      ours: { top: "Rumble", jungle: "Sejuani", mid: "Orianna", bot: "Kai'Sa", support: "Rakan" },
+      theirs: ["Aatrox", "Taliyah", "Ezreal"],
+    },
+    {
+      side: "red",
+      pickOrder: "first",
+      ours: { top: "Jax", jungle: "Vi", mid: "Azir", bot: "Xayah", support: "Rell" },
+      theirs: ["Xin Zhao", "Nocturne"],
+    },
+    { side: "blue", pickOrder: "second", ours: {}, theirs: [] },
+  ],
+};

@@ -98,6 +98,10 @@ Review the diff and commit before starting the next task.
 - Champions used earlier are struck through in later games, with the game that used them.
 - Apply changes the plan and can be undone.
 - If a suggestion lowers another game's margin, show it next to the Apply button in plain words, for example: "Makes game 3 tighter: you could lose 1 more champion there instead of 2."
+- Show practice suggestions only for `fragile` or `broken` games.
+- Show a swap with reason `comfort` only if the target game's gain in best total is larger than the comfort lost in the earlier game.
+- Show the best 2 suggestions first, with a "Show more" button for the rest.
+- The three rules above are display rules. Do not change the engine for them.
 - Load fixture A on first visit, labelled "Sample series", with a Clear button.
 - Never say "Your plan holds" if pools or any picks (ours or expected enemy picks) are missing, or the plan has issues. Say what is missing, for example: "Add expected enemy picks for game 2. Later games may be worse than shown."
 - With empty pools, show "Add your champion pools to start", not "broken".
@@ -114,7 +118,12 @@ Review the diff and commit before starting the next task.
 - Works with the keyboard, with visible focus and readable contrast.
 - No gradients, glow effects, emoji or card inside a card.
 
-**Done when:** from an empty state, you can enter a Bo3, see a break, apply a fix and undo it, with no console errors. The warning about lowering another game's margin is visible in a test or sample series. Tests show that the headline never says "Your plan holds" while pools, our picks or expected enemy picks are missing, or while the plan has issues, and that it says what is missing; that empty pools show "Add your champion pools to start", not "broken"; and that a champion can only be chosen from the champion list.
+**Done when:** from an empty state, you can enter a Bo3, see a break, apply a fix and undo it, with no console errors. The warning about lowering another game's margin is visible in a test or sample series. (Fixture C without Nocturne needs a combo with Rakan for this. Without one, its Maokai swap is a `comfort` swap that gains 1 and costs 1, so it is hidden.) Tests show that the headline never says "Your plan holds" while pools, our picks or expected enemy picks are missing, or while the plan has issues, and that it says what is missing; that empty pools show "Add your champion pools to start", not "broken"; and that a champion can only be chosen from the champion list.
+
+Tests also cover the display rules for suggestions:
+- **Practice:** shown for fixture A, game 3 (`broken`), and for a `fragile` game. Not shown for fixture C, game 2 (`tight`), although the engine returns top.
+- **Comfort swaps:** in fixture B, game 2, the jungle Vi swap is hidden, because it gains 1 and costs 1. A `comfort` swap that gains more than it costs is shown.
+- **Show more:** in fixture B, game 2, Alistar and Nautilus show first. "Show more" adds Rell and Rakan. With 2 suggestions or fewer there is no button.
 
 ---
 

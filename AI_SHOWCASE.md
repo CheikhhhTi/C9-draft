@@ -99,3 +99,32 @@ The review found two gaps. Both are now covered in the spec.
 **What the user corrected**
 - Approved the code.
 - The review found a gap. The engine judges each game only on what has been entered, so blank picks and missing expected enemy picks spend nothing, and later games can look safer than they are. Nothing stopped the screen from saying "Your plan holds" for an unfinished plan. Empty pools would show every game as `broken` instead of asking for pools. And a champion typed with different spelling would not match the pool. At the user's request, the agent added three rules to task 5 in `TASKS.md`, with tests for them in its "Done when": never say "Your plan holds" while pools or picks are missing or the plan has issues, and say what is missing instead; with empty pools, show "Add your champion pools to start"; champions are chosen only from the champion list.
+
+---
+
+## Task 4: tell the coach what to change
+
+**Prompt:** "Read SPEC.md and TASKS.md. Do task 4 only. Write the tests first and show me that they fail. When you're done, show me the full code of suggestSwaps, its tests, and the real output."
+
+**What the agent did**
+- Checked the tables for fixtures A, B and C by hand against the spec formula before writing code. All matched.
+- Added fixture C, then a stub that throws, then the tests. Red run: 21 new tests failed. One new test passed, because it only checks fixture C's margins with `analyzeSeries` from task 3.
+- Implemented `suggestSwaps` with the existing engine functions. All 80 tests, lint and build passed on the first run.
+- Ran the tests against 17 deliberate bugs, in copies in a temporary folder. 16 were caught.
+- Timed a full Bo5 with 12 champions per role: about 0.5 to 0.9 seconds for the suggestions of all five games. The suspected cause is `bestLineup`, which tries up to 3,125 lineups per swap, but this was not profiled. Not changed in this task.
+
+**What went wrong**
+- One deliberate bug survived: nothing tested a swap that loses a live combo but raises the best total. The code already rejected it. The agent added a test and confirmed that it catches the bug.
+- The first run of the deliberate bugs found no tests, because the project's Vitest config only looks in `src/`. It was rerun with its own config.
+
+**Choices the spec leaves open, made by the agent and flagged for review**
+- When the same swap is equally good in two earlier games, the earlier game comes first.
+- "New issue" means a new problem with a pick. If a swap only changes which earlier game an old issue points to, it is not new.
+- If the planned pick is not in the player's pool, the comfort change is `null`, not a number.
+- Blank picks are not filled in: they spend nothing, so there is nothing to save.
+- Swaps and practice roles can come back together, when swaps help but none raises the margin.
+
+**What the user corrected**
+- Approved the code. No engine changes were needed.
+- Had the speed note above corrected: the agent had first written the `bestLineup` cause as a fact, without profiling it.
+- The review found advice that was correct but not useful. The engine follows the spec, but it suggests practice even for a game that is not in danger (fixture C, game 2, margin 3), and it suggests comfort swaps that cost the earlier game as much as they gain in the target game (fixture B, jungle Vi: 1 gained, 1 lost). At the user's request, the agent added three display rules to task 5 in `TASKS.md`, with tests for them in its "Done when", and left the engine unchanged: practice suggestions only for fragile or broken games; a comfort swap only if it gains more than it costs; the best 2 suggestions first, with a "Show more" button.
