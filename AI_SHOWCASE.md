@@ -128,3 +128,22 @@ The review found two gaps. Both are now covered in the spec.
 - Approved the code. No engine changes were needed.
 - Had the speed note above corrected: the agent had first written the `bestLineup` cause as a fact, without profiling it.
 - The review found advice that was correct but not useful. The engine follows the spec, but it suggests practice even for a game that is not in danger (fixture C, game 2, margin 3), and it suggests comfort swaps that cost the earlier game as much as they gain in the target game (fixture B, jungle Vi: 1 gained, 1 lost). At the user's request, the agent added three display rules to task 5 in `TASKS.md`, with tests for them in its "Done when", and left the engine unchanged: practice suggestions only for fragile or broken games; a comfort swap only if it gains more than it costs; the best 2 suggestions first, with a "Show more" button.
+
+---
+
+## After task 4: make the suggestions faster
+
+**Prompt:** "Suggestions for a full Bo5 with 12 champions per role take 0.5 to 0.9 seconds. Profile first and show me the cause. Then make it faster without changing any result, including which lineup wins a tie. Compare old and new results on random cases. Aim for under 100 ms. Don't add a timing test to CI. Show me the before and after times and the full bestLineup code."
+
+**What the agent did**
+- Profiled before changing anything. On the slowest of four sample plans, `bestLineup` took 60% of the time: 355 calls, each trying all 3,125 lineups. `safetyMargin` took another 27%: it listed and sorted the roles' options 80 times per call, when 5 is enough. So the cause suspected in task 4 was right, but it was not the only one.
+- Before changing the engine, added a test for which lineup wins a tie, checked by brute force on the 500 random cases. The existing tests only checked the best total. The old code passed it.
+- `bestLineup` now skips any lineup that cannot beat the best one found so far. `safetyMargin` lists the options once and counts champions without building 31 sets.
+- Times for the suggestions of all five games, on the slowest sample plan, first run in a fresh process: 342 to 37 ms on Node 20, 225 to 34 ms on Node 24. Repeat runs: 318 to 14 ms and 176 to 16 ms.
+- Compared the old and new engines on 120,000 random pools (`bestLineup`, `safetyMargin`) and 370 random series plans (`suggestSwaps`, `analyzeSeries`). Every result was identical.
+- Ran the tests against 8 deliberate bugs, in copies in a temporary folder. All were caught, and the new tie test caught all 6 that were in `bestLineup`.
+- The benchmark and the comparison with the old code stayed out of the repo. No timing test was added.
+
+**What went wrong**
+- The agent could not reproduce the top of the 0.5 to 0.9 second range. The slowest run it saw with the old code was 0.48 seconds, on Node 20. The plan used for the earlier timing was not kept, so the two cannot be compared exactly.
+- Fixing `bestLineup` alone was not enough: the slowest plan still took 143 ms on Node 20. That is why `safetyMargin` changed too.

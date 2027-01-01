@@ -80,6 +80,32 @@ function bruteForceBestTotal(c: Case, roles: readonly Role[] = ROLES, taken: Rea
   return best;
 }
 
+/**
+ * Every lineup with the highest total, in the order that decides a tie: roles in ROLES order,
+ * and for each role the most comfortable champion first, then by name. The first one wins.
+ */
+function bruteForceBestLineups(c: Case): ChampionId[][] {
+  const inOrder = ROLES.map((role) => playable(c, role).sort(([a, x], [b, y]) => y - x || (a < b ? -1 : 1)));
+  let best: ChampionId[][] = [];
+  let bestTotal = 0;
+  const visit = (champions: ChampionId[], total: number): void => {
+    const next = inOrder[champions.length];
+    if (next === undefined) {
+      if (total > bestTotal) {
+        best = [];
+        bestTotal = total;
+      }
+      if (total === bestTotal) best.push(champions);
+      return;
+    }
+    for (const [champion, comfort] of next) {
+      if (!champions.includes(champion)) visit([...champions, champion], total + comfort);
+    }
+  };
+  visit([], 0);
+  return best;
+}
+
 function combinations<T>(items: readonly T[], size: number): T[][] {
   if (size === 0) return [[]];
   return items.flatMap((item, i) => combinations(items.slice(i + 1), size - 1).map((rest) => [item, ...rest]));
@@ -162,5 +188,17 @@ describe("bestLineup against brute force", () => {
       expect(comforts, describeCase(i, c)).not.toContain(0);
       expect(comforts.reduce<number>((sum, comfort) => sum + comfort, 0), describeCase(i, c)).toBe(result.total);
     });
+  });
+
+  it("keeps the first of the lineups that tie for the best total", () => {
+    let ties = 0;
+    CASES.forEach((c, i) => {
+      const tied = bruteForceBestLineups(c);
+      if (tied.length > 1) ties++;
+      const result = bestLineup(c.pools, c.unavailable, c.minComfort);
+      expect(result && ROLES.map((role) => result.lineup[role]), describeCase(i, c)).toEqual(tied[0] ?? null);
+    });
+    // Without ties to break, this would prove nothing.
+    expect(ties).toBeGreaterThanOrEqual(100);
   });
 });

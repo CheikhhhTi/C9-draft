@@ -33,8 +33,15 @@ function subsetsOfSize(roles: readonly Role[], size: number): Role[][] {
   return roles.flatMap((role, i) => subsetsOfSize(roles.slice(i + 1), size - 1).map((rest) => [role, ...rest]));
 }
 
+/** A set of roles as one number: 1 for top, 2 for jungle, 4 for mid, 8 for bot, 16 for support, added up. */
+function roleBits(roles: readonly Role[]): number {
+  return roles.reduce((bits, role) => bits | (1 << ROLES.indexOf(role)), 0);
+}
+
 /** The 31 non-empty subsets of ROLES: smallest first, then in ROLES order, which is the tie-break order. */
-const ROLE_SUBSETS: readonly (readonly Role[])[] = ROLES.flatMap((_, i) => subsetsOfSize(ROLES, i + 1));
+const ROLE_SUBSETS: readonly { roles: readonly Role[]; bits: number }[] = ROLES.flatMap((_, i) =>
+  subsetsOfSize(ROLES, i + 1).map((roles) => ({ roles, bits: roleBits(roles) })),
+);
 
 /**
  * The fewest more champions that must be lost before we cannot field five players on
@@ -51,11 +58,23 @@ export function safetyMargin(
   unavailable: ReadonlySet<ChampionId>,
   minComfort: Comfort = 2,
 ): SafetyMargin {
+  // Each champion once, with the roles that can play it. A flex champion has several.
+  const playableBy = new Map<ChampionId, number>();
+  for (const role of ROLES) {
+    const bit = roleBits([role]);
+    for (const { champion } of options(pools, role, unavailable, minComfort)) {
+      playableBy.set(champion, (playableBy.get(champion) ?? 0) | bit);
+    }
+  }
+
   let lowest = Infinity;
   let lowestRoles: readonly Role[] = [];
-  for (const roles of ROLE_SUBSETS) {
-    const champions = new Set(roles.flatMap((role) => options(pools, role, unavailable, minComfort).map((o) => o.champion)));
-    const value = champions.size - roles.length + 1;
+  for (const { roles, bits } of ROLE_SUBSETS) {
+    let champions = 0;
+    for (const playable of playableBy.values()) {
+      if ((playable & bits) !== 0) champions++;
+    }
+    const value = champions - roles.length + 1;
     // Strictly lower only, so a tie keeps the earlier subset: the smaller one, then ROLES order.
     if (value < lowest) {
       lowest = value;
@@ -79,31 +98,40 @@ export function bestLineup(
   // Each role needs only its five best options: the other four roles take at most four
   // champions, so one of the five is always free, and it is at least as comfortable as
   // anything lower down. That leaves at most 5^5 = 3,125 lineups to try.
-  const shortlist = (role: Role): Option[] => options(pools, role, unavailable, minComfort).slice(0, ROLES.length);
-  const tops = shortlist("top");
-  const junglers = shortlist("jungle");
-  const mids = shortlist("mid");
-  const bots = shortlist("bot");
-  const supports = shortlist("support");
+  const shortlists = ROLES.map((role) => ({
+    role,
+    shortlist: options(pools, role, unavailable, minComfort).slice(0, ROLES.length),
+  }));
 
   let best: BestLineup | null = null;
-  for (const top of tops) {
-    for (const jungle of junglers) {
-      for (const mid of mids) {
-        for (const bot of bots) {
-          for (const support of supports) {
-            const picks = [top, jungle, mid, bot, support];
-            // A flex champion fills one role per game.
-            if (new Set(picks.map((p) => p.champion)).size < picks.length) continue;
-            const total = picks.reduce((sum, p) => sum + p.comfort, 0);
-            if (best === null || total > best.total) {
-              const lineup = { top: top.champion, jungle: jungle.champion, mid: mid.champion, bot: bot.champion, support: support.champion };
-              best = { lineup, total };
-            }
-          }
-        }
-      }
+  const lineup: Lineup = { top: "", jungle: "", mid: "", bot: "", support: "" };
+  const taken = new Set<ChampionId>();
+
+  /**
+   * Fills the roles from `index` on. `limit` is the highest total the picks so far still
+   * allow: their comfort, plus the top comfort of every role left. With no role left, it is
+   * the total.
+   */
+  const fill = (index: number, limit: number): void => {
+    const next = shortlists[index];
+    if (next === undefined) {
+      best = { lineup: { ...lineup }, total: limit };
+      return;
     }
-  }
+    const topComfort = next.shortlist[0]?.comfort ?? 0;
+    for (const { champion, comfort } of next.shortlist) {
+      const newLimit = limit - topComfort + comfort;
+      // Only a higher total replaces the best, so a tie keeps the first found. The options
+      // after this one are no more comfortable, so they cannot beat it either.
+      if (best !== null && newLimit <= best.total) return;
+      // A flex champion fills one role per game.
+      if (taken.has(champion)) continue;
+      taken.add(champion);
+      lineup[next.role] = champion;
+      fill(index + 1, newLimit);
+      taken.delete(champion);
+    }
+  };
+  fill(0, shortlists.reduce((sum, { shortlist }) => sum + (shortlist[0]?.comfort ?? 0), 0));
   return best;
 }
