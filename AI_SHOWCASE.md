@@ -68,3 +68,34 @@ The review found two gaps. Both are now covered in the spec.
 
 **What the user corrected**
 - Reviewed in a separate Claude chat. No code changes were needed.
+
+---
+
+## Task 3: analyze the whole series
+
+**Prompt:** "Read SPEC.md and TASKS.md. Do task 3 only. Write the tests first and show me that they fail. Include the "red side with first pick is accepted" test left over from task 2. When you're done, show me the full code of validatePlan and analyzeSeries, their tests, and the real output."
+
+**What the agent did**
+- Before writing code, checked one open point against the spec's numbers: does a game's own enemy picks count against that game's margin? They do not. Counting them would give fixture A game 1 a margin of 2 (spec: 3) and fixture C game 2 a margin of 2 (spec: 3). So each game is judged only on what earlier games spent.
+- Wrote stubs that throw, then tests for `liveCombos`, `validatePlan` (each issue kind), `analyzeSeries` (fixture A as a Bo3, a Bo5, live combos, empty plans, blank picks), the status cut-offs, and red side with first pick (plus all four side and pick order combinations).
+- Second red run: 34 failed, 24 passed. The 24 were the 23 tests from tasks 1 and 2, and the check that the status cut-off constant exists, which the stub already held.
+- One new test failed on a real bug, not a stub: `spentBefore` counted blank picks (`""`, `" "`) as spent champions. Fixed by moving "which picks are entered" into one helper (`plannedPicks`) that `spentBefore` and `validatePlan` both use.
+- Implemented the three functions. All 58 tests, lint and build passed on the first run.
+- Mutation checks, with each file restored afterwards: six deliberate bugs (wrong `earlierGame`, counting a game's own picks, not trimming blanks, checking every pool instead of the role's pool, an off-by-one cut-off, reporting a repeat on the wrong slot). Each made 1 to 7 tests fail.
+
+**What went wrong**
+- The first red run showed `series.test.ts` with 0 tests: `analyzeSeries` was called in the `describe` bodies, so the throwing stub broke the whole file before any test ran. Moved the calls into the tests, so each one fails by name.
+- The search-and-replace for that fix also changed two tests that used a local array. The agent saw it in the output and reverted those lines before the next run.
+
+**Choices the spec leaves open, made by the agent and flagged for review**
+- An issue says where the pick sits: `team` (`ours` or `theirs`) and `role`, which is `null` for enemy picks because the plan stores them without roles. Games count from 0.
+- Enemy picks are checked for `picked-earlier` and `picked-twice`, never `not-in-pool`, because we don't know their pools.
+- `picked-earlier` names the first game that picked the champion. `picked-twice` is reported on the repeat, with `alsoAt` pointing to the first place.
+- A comfort 1 (emergency) pick is in the pool, so it is not an issue.
+- A blank pick is a missing value, `""`, or spaces only. Other names are not trimmed.
+- Status depends on the margin only. A game whose plan has issues can still be `tight`.
+- `analyzeSeries` gives one report per entry in `games` and trusts that `games.length` equals `bestOf`.
+
+**What the user corrected**
+- Approved the code.
+- The review found a gap. The engine judges each game only on what has been entered, so blank picks and missing expected enemy picks spend nothing, and later games can look safer than they are. Nothing stopped the screen from saying "Your plan holds" for an unfinished plan. Empty pools would show every game as `broken` instead of asking for pools. And a champion typed with different spelling would not match the pool. At the user's request, the agent added three rules to task 5 in `TASKS.md`, with tests for them in its "Done when": never say "Your plan holds" while pools or picks are missing or the plan has issues, and say what is missing instead; with empty pools, show "Add your champion pools to start"; champions are chosen only from the champion list.

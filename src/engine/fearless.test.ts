@@ -32,4 +32,17 @@ describe("spentBefore", () => {
     };
     expect(spentBefore(plan, 2)).toEqual(new Set(["Rumble", "Vi"]));
   });
+
+  it("skips blank picks: an empty or spaces-only name is not a champion", () => {
+    // A cleared input field in the UI can leave "" behind.
+    const plan: SeriesPlan = {
+      ...fixtureA,
+      games: [
+        { side: "blue", pickOrder: "second", ours: { top: "", jungle: "  ", mid: "Orianna" }, theirs: ["", "Vi", " "] },
+        { side: "red", pickOrder: "first", ours: {}, theirs: [] },
+        { side: "blue", pickOrder: "first", ours: {}, theirs: [] },
+      ],
+    };
+    expect(spentBefore(plan, 1)).toEqual(new Set(["Orianna", "Vi"]));
+  });
 });

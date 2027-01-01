@@ -99,6 +99,9 @@ Review the diff and commit before starting the next task.
 - Apply changes the plan and can be undone.
 - If a suggestion lowers another game's margin, show it next to the Apply button in plain words, for example: "Makes game 3 tighter: you could lose 1 more champion there instead of 2."
 - Load fixture A on first visit, labelled "Sample series", with a Clear button.
+- Never say "Your plan holds" if pools or any picks (ours or expected enemy picks) are missing, or the plan has issues. Say what is missing, for example: "Add expected enemy picks for game 2. Later games may be worse than shown."
+- With empty pools, show "Add your champion pools to start", not "broken".
+- Champions can only be chosen from the champion list, so spelling always matches.
 
 **Wording examples:**
 - Margin 1: "Losing one more champion breaks this game."
@@ -111,7 +114,7 @@ Review the diff and commit before starting the next task.
 - Works with the keyboard, with visible focus and readable contrast.
 - No gradients, glow effects, emoji or card inside a card.
 
-**Done when:** from an empty state, you can enter a Bo3, see a break, apply a fix and undo it, with no console errors. The warning about lowering another game's margin is visible in a test or sample series.
+**Done when:** from an empty state, you can enter a Bo3, see a break, apply a fix and undo it, with no console errors. The warning about lowering another game's margin is visible in a test or sample series. Tests show that the headline never says "Your plan holds" while pools, our picks or expected enemy picks are missing, or while the plan has issues, and that it says what is missing; that empty pools show "Add your champion pools to start", not "broken"; and that a champion can only be chosen from the champion list.
 
 ---
 
